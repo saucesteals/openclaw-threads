@@ -1,0 +1,14 @@
+{
+  "id": "openclaw-threads",
+  "name": "openclaw-threads",
+  "description": "Spawn Discord threads as isolated agent sessions from a tool call.",
+  "version": "0.1.0",
+  "configSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  },
+  "openclaw": {
+    "extensions": ["./index.ts"]
+  }
+}
