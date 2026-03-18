@@ -231,34 +231,40 @@ export default function register(api: any) {
         api.logger.warn(`spawn_thread inheritance write failed: ${String(e)}`);
       }
 
-      // 6) Trigger main-agent turn
-      const agentRun = await api.runtime.system.runCommandWithTimeout(
-        [
+      // 6) Trigger main-agent turn (fire-and-forget, subagent-like UX)
+      try {
+        const cp = await import("node:child_process");
+        const child = cp.spawn(
           "openclaw",
-          "agent",
-          "--to",
-          target,
-          "--message",
-          params.task,
-          "--deliver",
-          "--reply-channel",
-          "discord",
-          "--reply-to",
-          target,
-          "--reply-account",
-          agentAccountId ?? "default",
-        ],
-        { timeoutMs: 120000 }
-      );
+          [
+            "agent",
+            "--to",
+            target,
+            "--message",
+            params.task,
+            "--deliver",
+            "--reply-channel",
+            "discord",
+            "--reply-to",
+            target,
+            "--reply-account",
+            agentAccountId ?? "default",
+          ],
+          {
+            detached: true,
+            stdio: "ignore",
+          }
+        );
+        child.unref();
+      } catch (e) {
+        return err(`failed to launch main-agent turn: ${String(e)}`);
+      }
 
-      const ok = agentRun.code === 0;
       return {
         content: [
           {
             type: "text",
-            text: ok
-              ? `🧵 Thread **${thread.name}** created (<#${thread.id}>). Prompt sent to main agent for immediate run in-thread.${inheritedModel ? ` model=${inheritedModel}.` : ""}${inheritedVerbose ? ` verbose=${inheritedVerbose}.` : ""}`
-              : `🧵 Thread **${thread.name}** created (<#${thread.id}>), but main-agent trigger failed (code ${agentRun.code ?? "unknown"}). stderr: ${agentRun.stderr?.slice(0, 400) || "(none)"}`,
+            text: `🧵 Thread **${thread.name}** created (<#${thread.id}>). Prompt dispatched to main agent (fire-and-forget).${inheritedModel ? ` model=${inheritedModel}.` : ""}${inheritedVerbose ? ` verbose=${inheritedVerbose}.` : ""}`,
           },
         ],
       };
